@@ -108,6 +108,7 @@ var counted := false
 var helper := false
 @export var view_range := 28.0   ## 이보다 멀리 있으면 모델을 그리지 않는다 (성능)
 @export var helper_hurry := 1.6    ## 크랭크를 돌리러 갈 때는 서둘러 걷는다 (평소 걸음의 배수)
+@export var crank_lean := 0.18          ## 크랭크를 돌릴 때 앞으로 숙이는 정도(라디안). 몸 전체를 기울인다
 var crank_tile := Vector2i.ZERO
 var generator: Node = null
 var cranking := false
@@ -804,13 +805,14 @@ func _helper(dt: float) -> void:
 	cranking = not generator.running
 
 ## 크랭크 돌리는 자세 (_animate 뒤에 덮어쓴다)
+## 몸통(Torso)은 관절이 아니라 발밑 기준이라 돌리면 골반·팔과 떨어져 보인다(몸이 분해돼 보임).
+## 그래서 허리 숙임은 모델 전체를 앞으로 기울여서 내고, 팔만 관절로 돌린다
 func _crank_pose() -> void:
 	var ph := Time.get_ticks_msec() / 1000.0 * 5.0 + float(hash(person_name) % 7)
 	for k in ["ArmXp", "ArmXn"]:
 		if parts.has(k):
 			parts[k].rotation = Vector3(1.1 + sin(ph) * 0.35, 0, 0)
-	if parts.has("Torso"):
-		parts["Torso"].rotation = Vector3(0.25 + sin(ph) * 0.12, 0, 0)
+	model.rotate_object_local(Vector3.RIGHT, -(crank_lean + sin(ph) * crank_lean * 0.4))
 
 func _wait_in_hall(dt: float) -> void:
 	var to := wait_pos - global_position
