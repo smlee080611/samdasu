@@ -182,13 +182,10 @@ func _build_walls() -> void:
 		walls.collision_mask = 0
 		add_child(walls)
 	# 그래픽: 바닥 쪽으로 드러난 벽 면만 사각형으로 만든다 (텍스처가 면마다 한 장씩 정확히 붙음)
-	var wall_st := SurfaceTool.new()
-	var floor_st := SurfaceTool.new()
-	var ceil_st := SurfaceTool.new()
-	var facade_st := SurfaceTool.new()
-	var ground_st := SurfaceTool.new()
-	for st in [wall_st, floor_st, ceil_st, facade_st, ground_st]:
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# 면은 구역(surface_region m)별로 나눠 메시를 만든다. 층 전체를 메시 하나로 만들면, 가벼운 렌더러는
+	# 물체 하나에 비치는 빛 개수에 한도가 있어서(max_lights_per_object) 빛이 여럿 모이면 일부가 바닥·벽에서 통째로 빠진다
+	# (랜턴 둘 + 케미라이트 몇 개면 넘는다 → 케미라이트나 랜턴 빛이 "묻혀" 안 보이던 버그, 12/2)
+	_surf.clear()
 	for y in size.y:
 		for x in size.x:
 			var x0 := x * TS
@@ -197,14 +194,14 @@ func _build_walls() -> void:
 			var z1 := z0 + TS
 			var c := rows[y][x]
 			if c == ",":
-				_quad(ground_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
+				_quad(_st(GROUND, x, y), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
 				continue
 			if c == "v":   # 계단 구멍: 바닥 없이 천장만 (구멍 안은 stair_down 소품이 그림)
-				_quad(ceil_st, Vector3(x0, WALL_H, z1), Vector3(x1, WALL_H, z1), Vector3(x1, WALL_H, z0), Vector3(x0, WALL_H, z0), Vector3.DOWN)
+				_quad(_st(CEIL, x, y), Vector3(x0, WALL_H, z1), Vector3(x1, WALL_H, z1), Vector3(x1, WALL_H, z0), Vector3(x0, WALL_H, z0), Vector3.DOWN)
 				continue
 			if c != "#" and c != "W":
-				_quad(floor_st, Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
-				_quad(ceil_st, Vector3(x0, WALL_H, z1), Vector3(x1, WALL_H, z1), Vector3(x1, WALL_H, z0), Vector3(x0, WALL_H, z0), Vector3.DOWN)
+				_quad(_st(FLOOR, x, y), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.UP)
+				_quad(_st(CEIL, x, y), Vector3(x0, WALL_H, z1), Vector3(x1, WALL_H, z1), Vector3(x1, WALL_H, z0), Vector3(x0, WALL_H, z0), Vector3.DOWN)
 				continue
 			if not editor:
 				var cs := CollisionShape3D.new()
@@ -216,30 +213,50 @@ func _build_walls() -> void:
 			var h := WALL_H
 			# 이웃이 야외면 외벽 재질, 실내면 실내 벽 재질
 			if _open(x, y + 1):  # 남쪽 면
-				_quad(_side(x, y + 1, wall_st, facade_st), Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.BACK)
+				_quad(_side(x, y + 1, x, y), Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, 0, z1), Vector3(x0, 0, z1), Vector3.BACK)
 			if _open(x, y - 1):  # 북쪽 면
-				_quad(_side(x, y - 1, wall_st, facade_st), Vector3(x1, h, z0), Vector3(x0, h, z0), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3.FORWARD)
+				_quad(_side(x, y - 1, x, y), Vector3(x1, h, z0), Vector3(x0, h, z0), Vector3(x0, 0, z0), Vector3(x1, 0, z0), Vector3.FORWARD)
 			if _open(x + 1, y):  # 동쪽 면
-				_quad(_side(x + 1, y, wall_st, facade_st), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3.RIGHT)
+				_quad(_side(x + 1, y, x, y), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x1, 0, z0), Vector3(x1, 0, z1), Vector3.RIGHT)
 			if _open(x - 1, y):  # 서쪽 면
-				_quad(_side(x - 1, y, wall_st, facade_st), Vector3(x0, h, z0), Vector3(x0, h, z1), Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3.LEFT)
+				_quad(_side(x - 1, y, x, y), Vector3(x0, h, z0), Vector3(x0, h, z1), Vector3(x0, 0, z1), Vector3(x0, 0, z0), Vector3.LEFT)
 	if editor:
 		walls.free()   # 에디터에서는 충돌이 필요 없다
-	for pair in [[wall_st, wall_material, "WallMesh"], [floor_st, floor_material, "FloorMesh"], [ceil_st, ceiling_material, "CeilingMesh"],
-			[facade_st, facade_material, "FacadeMesh"], [ground_st, outdoor_material, "GroundMesh"]]:
-		if pair[1] == null:
+	var mats := {WALL: wall_material, FLOOR: floor_material, CEIL: ceiling_material, FACADE: facade_material, GROUND: outdoor_material}
+	var names := {WALL: "WallMesh", FLOOR: "FloorMesh", CEIL: "CeilingMesh", FACADE: "FacadeMesh", GROUND: "GroundMesh"}
+	var root := Node3D.new()
+	root.name = "Surfaces"
+	add_child(root)
+	for key in _surf:
+		if mats[key.x] == null:
 			continue
 		var mi := MeshInstance3D.new()
-		mi.name = pair[2]
-		mi.mesh = pair[0].commit()
-		mi.material_override = pair[1]
-		add_child(mi)
+		mi.name = "%s_%d_%d" % [names[key.x], key.y, key.z]
+		mi.mesh = _surf[key].commit()
+		mi.material_override = mats[key.x]
+		root.add_child(mi)
+	_surf.clear()
+
+## 면 종류 kind, 칸 (x, y)가 속한 구역의 SurfaceTool. 에디터 미리보기는 나누지 않는다 (종류별 하나)
+enum { WALL, FLOOR, CEIL, FACADE, GROUND }
+@export var surface_region := 16.0   ## 벽·바닥·천장 메시를 나누는 구역 크기(m). 작을수록 구역당 빛은 줄고 그리는 횟수는 는다
+var _surf := {}   # Vector3i(종류, 구역 x, 구역 y) → SurfaceTool
+func _st(kind: int, x: int, y: int) -> SurfaceTool:
+	var key := Vector3i(kind, 0, 0)
+	if not Engine.is_editor_hint() and surface_region > 0.0:
+		key = Vector3i(kind, floori(x * TS / surface_region), floori(y * TS / surface_region))
+	if not _surf.has(key):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_surf[key] = st
+	return _surf[key]
 
 func _open(x: int, y: int) -> bool:
 	return x >= 0 and y >= 0 and x < size.x and y < size.y and rows[y][x] != "#" and rows[y][x] != "W"
 
-func _side(x: int, y: int, inside: SurfaceTool, outside: SurfaceTool) -> SurfaceTool:
-	return outside if rows[y][x] == "," and facade_material else inside
+## 벽 칸 (wx, wy)의 면 중 이웃 (x, y) 쪽을 보는 면: 이웃이 야외면 외벽 재질, 실내면 실내 벽 재질
+func _side(x: int, y: int, wx: int, wy: int) -> SurfaceTool:
+	return _st(FACADE if rows[y][x] == "," and facade_material else WALL, wx, wy)
 
 ## a 왼쪽 위, b 오른쪽 위, c 오른쪽 아래, d 왼쪽 아래 (바라보는 쪽 기준)
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:

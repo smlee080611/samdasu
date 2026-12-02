@@ -18,12 +18,16 @@ const LAYER_DOOR_BLOCK := 16     ## 틈일 때: 플레이어만 막고 빛은 �
 ## 잠긴 문 (약품실, 창고): 직원 열쇠가 있어야 열린다. 열쇠는 구한 직원이 건네준다(person.gd gift = "key").
 ## 한 번 열면 계속 열려 있다. 공포 사건 등 스크립트로는 열리지 않는다
 @export var locked := false
+## 닫을 때 문틀로 치는 깊이(m): 문짝 면에서 이 거리 안에 몸이 있으면 걸려서 못 닫는다.
+## (예전엔 문이 놓인 칸 2m 전체를 문틀로 쳐서, 방에서 막 나와 돌아선 자리(문에서 1m 안)에서는 문이 안 닫혔다)
+@export var frame_depth := 0.55
 
 @onready var mesh: Node3D = $Mesh
 var amount := 0.0
 var shown := 0.0                 # 화면에 보이는 각도 (부드럽게 따라감)
 var _passable := false
 var _closing := false
+var _leaf: CollisionShape3D      # 활짝 열린 문짝 자리의 충돌(상호작용 전용): 열린 문짝을 보고 E를 눌러도 닫히게
 
 func _ready() -> void:
 	add_to_group("door")
@@ -31,6 +35,15 @@ func _ready() -> void:
 		rotation.y = PI * 0.5
 	amount = 1.0 if open else 0.0
 	shown = amount
+	# 활짝 열린 문짝은 경첩(-x) 쪽에서 +z로 2m 뻗는다. 예전엔 충돌이 문틀 자리에만 있어서, 눈앞의 열린 문짝을 보고
+	# E를 눌러도 아무 일이 없었다 (문짝이 뻗어 나온 쪽에서 닫으려던 사람은 "안 닫힌다"고 느낌)
+	_leaf = CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.16, 3.0, 2.0)
+	_leaf.shape = box
+	_leaf.position = Vector3(-0.92, 1.5, 1.0)
+	_leaf.disabled = true
+	add_child(_leaf)
 	_apply(true)
 
 func _process(dt: float) -> void:
@@ -70,15 +83,33 @@ func interact(_by: Node) -> void:
 		_try_close()
 	open = amount >= PASS
 
+## 이 위치의 몸이 문틀에 걸리나 (문짝 면에서 frame_depth 안, 문 너비 안)
+func _in_frame(pos: Vector3) -> bool:
+	var lp := to_local(pos)
+	return absf(lp.z) < frame_depth and absf(lp.x) < 1.15
+
 func _try_close() -> void:
 	var level := get_tree().get_first_node_in_group("level") as Level
 	var t := level.to_tile(global_position)
+	var coming: Array = []
 	for p in get_tree().get_nodes_in_group("person"):
-		if p.tile == t or p.target == t:
+		if not level.is_ancestor_of(p):
+			continue
+		if _in_frame(p.global_position):
 			GameState.say("문틀에 뭔가 걸려 있다.")
 			return
-	if level.to_tile(get_tree().get_first_node_in_group("player").global_position) == t:
+		if p.target == t and p.tile != t:
+			coming.append(p)
+		elif p.tile == t and p.target != t and to_local(p.global_position).z * to_local(level.tile_center(p.target)).z < 0.0:
+			GameState.say("문틀에 뭔가 걸려 있다.")   # 문 칸에서 문짝 면을 막 넘어가려는 사람
+			return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if _in_frame(player.global_position):
+		GameState.say("문틀에 서 있어서 닫을 수가 없다.")
 		return
+	# 문 칸으로 막 발을 떼던 사람은 닫히는 문 앞에서 제자리로 돌아선다 (닫힌 문 속으로 걸어 들어가지 않게)
+	for p in coming:
+		p.target = p.tile
 	amount = 0.0
 	_closing = false
 	Sfx.play_at("door_close", global_position + Vector3.UP * 1.5)
@@ -94,6 +125,8 @@ func _apply(force := false) -> void:
 		collision_layer = GameState.LAYER_INTERACT | LAYER_DOOR_BLOCK
 	else:
 		collision_layer = GameState.LAYER_INTERACT
+	if _leaf:
+		_leaf.disabled = not passable
 	if passable:
 		remove_from_group("blocker")
 	else:

@@ -44,7 +44,7 @@ func interact(by: Node) -> void:
 		by.set_baton(true)
 		got.append("경광봉")
 	if got.is_empty():
-		GameState.say("선반이 비었다." if total() == 0 else "더 들 수가 없다.")
+		GameState.say("선반이 비었다." if total() == 0 else "더는 못 든다. (랜턴 %d · 케미라이트 %d · 붕대 %d까지)" % [by.max_lanterns, by.max_chemlights, by.max_bandages])
 		return
 	Sfx.play("rummage", -6.0)
 	GameState.say(" · ".join(got) + "을(를) 챙겼다.")

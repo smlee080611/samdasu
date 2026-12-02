@@ -630,7 +630,7 @@ func _pick_up(l: Node3D) -> void:
 	if not is_instance_valid(l):
 		return
 	if lanterns_held >= max_lanterns:
-		GameState.say("랜턴을 더 들 손이 없다.")
+		GameState.say("랜턴은 %d개까지만 들 수 있다." % max_lanterns)
 		return
 	placed_lanterns.erase(l)
 	l.put_out()

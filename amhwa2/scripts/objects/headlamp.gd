@@ -4,9 +4,10 @@ extends SpotLight3D
 @export var battery := 100.0
 @export var drain_per_sec := 0.8
 ## 석상을 풀 때 드는 추가 소모(초당). 빛으로 사람의 몸과 정신을 되돌리는 건 램프를 가장 세게 쓰는 일이다.
-## 한 사람을 끝까지(석상 → 광인 → 회복) 비추는 데 약 12~15초 → 이것만으로 배터리 절반 가까이 든다.
+## 한 사람을 끝까지(석상 → 광인 → 회복) 비추는 데 약 7초 → 이것만으로 배터리 절반 가까이 든다 (약 50).
 ## 여럿을 한 빛에 같이 비추면 한 번만 닳는다 (모아서 푸는 것도 요령).
-@export var wake_drain_per_sec := 4.0
+## 12/2: 회복이 빨라진 만큼(person.sanity_speed 0.1 → 0.16) 4 → 6.5로 올렸다. 한 명에 드는 배터리는 전과 같고 기다리는 시간만 줄었다
+@export var wake_drain_per_sec := 6.5
 var waking_t := 0.0     # 사람이 이 빛으로 풀리는 중이면 잠깐 켜진다 (person.gd가 mark_waking으로 알림)
 var on := true
 var blackout_t := 0.0   # 붙잡혔을 때 잠깐 꺼짐

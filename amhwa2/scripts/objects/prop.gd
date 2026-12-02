@@ -27,7 +27,11 @@ func hold(seconds: float) -> bool:
 	var p = get_tree().get_first_node_in_group("player")
 	# 주머니가 꽉 찼으면 못 챙긴다 (그대로 남아 있어 나중에 다시 올 수 있음)
 	if (loot == "chem" and p.chemlights >= p.max_chemlights) or (loot == "bandage" and p.bandages >= p.max_bandages):
-		GameState.say("더 넣을 주머니가 없다.")
+		# 무엇이 꽉 찼는지 말해 준다 (예전엔 "더 넣을 주머니가 없다"뿐이라 왜 못 챙기는지 알기 어려웠다)
+		if loot == "chem":
+			GameState.say("케미라이트가 있다. 하지만 이미 %d개, 더는 못 든다. 던져서 쓰고 다시 오자." % p.max_chemlights)
+		else:
+			GameState.say("붕대가 있다. 하지만 이미 %d개, 더는 못 든다. 여기 두고 간다." % p.max_bandages)
 		return true
 	searched = true
 	match loot:

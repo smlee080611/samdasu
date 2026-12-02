@@ -10,7 +10,9 @@ enum State { STATUE, MAD, CURED }
 @export var person_name := "환자"
 @export var state: State = State.STATUE
 @export var wake_speed := 0.7        # 빛을 받을 때 몸이 풀리는 속도
-@export var sanity_speed := 0.1      # 빛 속에서 정신이 돌아오는 속도 (센 빛으로 약 10초)
+## 빛 속에서 정신이 돌아오는 속도. 0.16 = 센 빛으로 약 6초 (12/2 플테: 10초는 비추고 서 있는 시간이 너무 길다는 의견).
+## 빨라진 만큼 헤드램프의 풀기 소모(headlamp.wake_drain_per_sec)를 올려서 한 명에 드는 배터리는 그대로다
+@export var sanity_speed := 0.16
 ## 어둠 속에서 다시 완전히 굳는 데 걸리는 시간은 풀린 정도에 비례한다:
 ## 막 깨어났으면 petrify_min초, 거의 다 풀렸으면 petrify_max초
 @export var petrify_min := 5.0
@@ -28,7 +30,7 @@ enum State { STATUE, MAD, CURED }
 @export var escape_search := 90       # 숨을 곳을 찾을 때 살펴볼 칸 수
 @export var lunge_speed := 4.8        # 빛에 갇혔을 때 돌발적으로 달려드는 속도
 @export var lunge_cooldown := 3.5
-@export var walk_out_speed := 1.5
+@export var walk_out_speed := 2.4     ## 회복한 사람의 걸음(m/초). 플레이어 걸음 3.2의 3/4 (12/2 플테: 1.5는 데리고 나가기 답답하다는 의견)
 @export var skin: StandardMaterial3D   ## 사람 피부·옷 재질 (models/patient_skin.tres). 사람마다 복제해서 색을 바꾼다
 
 @onready var model: Node3D = $Model
@@ -107,7 +109,7 @@ var counted := false
 ## 정신이 돌아온 사람이라 광인이 붙잡을 수 있다. 붙잡혀 있는 동안은 돌리지 못한다
 var helper := false
 @export var view_range := 28.0   ## 이보다 멀리 있으면 모델을 그리지 않는다 (성능)
-@export var helper_hurry := 1.6    ## 크랭크를 돌리러 갈 때는 서둘러 걷는다 (평소 걸음의 배수)
+@export var helper_hurry := 1.0    ## 크랭크를 돌리러 갈 때 걸음의 배수. 평소 걸음이 1.5 → 2.4로 빨라져서(12/2) 1.6 → 1.0: 내려오는 속도는 전과 같다
 @export var crank_lean := 0.18          ## 크랭크를 돌릴 때 앞으로 숙이는 정도(라디안). 몸 전체를 기울인다
 var crank_tile := Vector2i.ZERO
 var generator: Node = null

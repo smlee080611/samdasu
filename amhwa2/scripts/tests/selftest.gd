@@ -262,6 +262,7 @@ func _new_tests(level: Level, player) -> void:
 	await _basement(level, player)
 	level = get_tree().get_first_node_in_group("level")
 	await _tutorial(level, player)
+	await _playtest_fixes(level, player)
 	# 하룻밤: 시계와 하늘. 시간은 HUD에 숫자로 안 나온다
 	var night = get_tree().get_first_node_in_group("night")
 	_check("night 35min (1F+2F+B1)", absf(night.night_seconds - 2100.0) < 1.0, "night=%ds" % night.night_seconds)
@@ -704,11 +705,18 @@ func _basement(level1: Level, player) -> void:
 	_check("bulbs flicker while cranking", blink, "")
 	_check("flicker thaws statues", thaw > 0.15, "복도 석상 풀린 정도 %.2f" % thaw)
 	# 광인은 발전기 소리를 듣는다
+	# (소리는 noise_every 1초마다 퍼진다. 방금 깨어난 광인은 아직 못 들었을 수 있으니 조금 기다려 준다)
 	var heard := 0
-	for q in b1.get_node("People").get_children():
-		if q.state == 1 and q.noise_t > 0.0:
-			heard += 1
-	var mads := b1.get_node("People").get_children().filter(func(q): return q.state == 1).size()
+	var mads := 0
+	for i in 100:
+		heard = 0
+		for q in b1.get_node("People").get_children():
+			if q.state == 1 and q.noise_t > 0.0:
+				heard += 1
+		mads = b1.get_node("People").get_children().filter(func(q): return q.state == 1).size()
+		if heard == mads:
+			break
+		await get_tree().physics_frame
 	_check("mads hear the generator", mads == 0 or heard == mads, "광인 %d 들은 수 %d" % [mads, heard])
 	# 차단기는 발전기가 돌기 전에는 안 올라간다
 	var br := {}
@@ -952,3 +960,72 @@ func _tutorial(level: Level, player) -> void:
 	for q in level.get_node("People").get_children():
 		if q.state == 1:
 			q._set_state(0)
+
+## 12/2 플테에서 나온 것: 문이 밖에서 안 닫힘, 빛이 많으면 케미라이트·랜턴 빛이 묻힘, 꽉 찼을 때 말없이 안 주워짐, 회복 시간·걸음 수치
+func _playtest_fixes(level: Level, player) -> void:
+	# 빛: 벽·바닥·천장이 구역별 메시로 나뉘고, 물체 하나에 비치는 빛 한도가 넉넉한가
+	_check("level surfaces split by region", level.get_node("Surfaces").get_child_count() > 8 and int(ProjectSettings.get_setting("rendering/limits/opengl/max_lights_per_object")) >= 16,
+			"meshes=%d" % level.get_node("Surfaces").get_child_count())
+	# 문: 근처에 사람이 없는, 잠기지 않은 문 하나를 고른다
+	var door: Node3D = null
+	for d in level.get_node("Doors").get_children():
+		if d.locked:
+			continue
+		var near := false
+		for q in level.get_node("People").get_children():
+			if q.global_position.distance_to(d.global_position) < 4.5:
+				near = true
+		if not near:
+			door = d
+			break
+	_check("found a free door", door != null, "")
+	if door == null:
+		return
+	GameState.ui_blocking = false
+	door.amount = 1.0
+	door._apply()
+	_check("open leaf can be aimed at", not door._leaf.disabled, "")
+	for side in [1.0, -1.0]:
+		# 문짝 면에서 0.8m: 문이 놓인 칸 안이지만 문틀에 걸리지는 않는 자리 (예전엔 여기서 안 닫혔다)
+		door.amount = 1.0
+		door._apply()
+		player.global_position = door.to_global(Vector3(0, 0, 0.8 * side))
+		door.interact(player)
+		_check("door closes from 0.8m (side %+d)" % int(side), door.amount < door.CRACK and door._leaf.disabled, "amount=%.2f" % door.amount)
+	door.amount = 1.0
+	door._apply()
+	player.global_position = door.to_global(Vector3(0, 0, 0.3))
+	door.interact(player)
+	_check("door stays open with the player in the frame", door.amount > 0.9, "amount=%.2f" % door.amount)
+	# 문 칸으로 막 발을 떼던 사람은 닫히는 문 앞에서 제자리로 돌아선다
+	var q = level.get_node("People").get_child(0)
+	var keep := [q.tile, q.target, q.global_position]
+	var dt: Vector2i = level.to_tile(door.global_position)
+	var zdir: Vector3 = door.global_transform.basis.z
+	var from: Vector2i = dt + Vector2i(roundi(zdir.x), roundi(zdir.z))
+	q.tile = from
+	q.global_position = level.tile_center(from)
+	q.target = dt
+	player.global_position = door.to_global(Vector3(0, 0, -1.6))
+	door.interact(player)
+	_check("door closes on someone still a step away, they turn back", door.amount < door.CRACK and q.target == from, "amount=%.2f target=%s" % [door.amount, str(q.target)])
+	q.tile = keep[0]
+	q.target = keep[1]
+	q.global_position = keep[2]
+	# 케미라이트 묶음: 꽉 찼으면 남아 있고, 자리가 나면 밟고 선 채로 주워진다
+	var box: Node3D = load("res://scenes/chem_box.tscn").instantiate()
+	box.amount = 3
+	level.add_child(box)
+	player.chemlights = player.max_chemlights
+	_check("chem box stays when pockets are full", not box._take(player) and box.amount == 3, "")
+	player.chemlights = player.max_chemlights - 2
+	_check("chem box gives what fits", box._take(player) and box.amount == 1 and player.chemlights == player.max_chemlights, "amount=%d" % box.amount)
+	box.queue_free()
+	player._update_hand_stick()
+	# 수치: 회복은 빨라졌지만 한 명에 드는 배터리는 예전(약 50)과 비슷해야 한다
+	var fresh = load("res://scenes/person.tscn").instantiate()
+	var lamp = player.headlamp
+	var per_person: float = (lamp.drain_per_sec + lamp.wake_drain_per_sec) * (1.0 / fresh.sanity_speed + 1.0)
+	_check("cure about 6s, battery per person unchanged (~50)", fresh.sanity_speed >= 0.15 and per_person > 45.0 and per_person < 60.0, "sanity %.2f, battery %.1f" % [fresh.sanity_speed, per_person])
+	_check("cured people walk faster", fresh.walk_out_speed >= 2.2 and fresh.walk_out_speed < player.walk_speed, "%.1f" % fresh.walk_out_speed)
+	fresh.free()

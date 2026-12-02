@@ -67,6 +67,19 @@ func _run() -> void:
 	if "opencurtains" in args:
 		for c in get_tree().get_nodes_in_group("level")[0].get_node("Curtains").get_children():
 			c.hold(10.0)
+	if "manylights" in args:   # 빛이 많을 때 케미라이트가 묻히는지 확인: 랜턴 2개를 뒤쪽에 놓고 케미라이트 4개를 앞으로
+		player.lanterns_held = 2
+		player.rotation.y += PI
+		player._place()
+		player.rotation.y += 0.6
+		player._place()
+		player.rotation.y -= PI + 0.6
+		player.chemlights = 5
+		for a in [-0.45, -0.15, 0.15, 0.45]:
+			player.rotation.y += a
+			player.stamina = 100.0
+			player._throw_chemlight()
+			player.rotation.y -= a
 	if "chem" in args:   # 앞쪽으로 케미라이트 두 개 던지기
 		player._throw_chemlight()
 		player.rotation.y += 0.25
@@ -130,7 +143,7 @@ func _run() -> void:
 		if n:
 			n.interact(player)
 	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < (9000 if "dawnend" in args else (6000 if "ending" in args else (4000 if "chem" in args else (2200 if ("intro" in args or stiff >= 0.0) else 700)))):
+	while Time.get_ticks_msec() - t0 < (9000 if "dawnend" in args else (6000 if "ending" in args else (4000 if ("chem" in args or "manylights" in args) else (2200 if ("intro" in args or stiff >= 0.0) else 700)))):
 		if stiff >= 0.0:
 			player.stiff = stiff
 		if "grab" in args:
