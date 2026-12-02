@@ -302,8 +302,9 @@ func _new_tests(level: Level, player) -> void:
 	_check("sunlit statue cured", sun_p.state == 2, "state=%d" % sun_p.state)
 	_check("dark statue stays", dark_p != null and dark_p.state == 0, "state=%d" % (dark_p.state if dark_p else -1))
 	await _wait(240)
-	_check("result screen", hud.center.text.contains(hud.paper_name) and hud.center.text.contains("나온 사람은 %d명" % rescued_before) and hud.center.modulate.a > 0.9,
-			hud.center.text.replace("\n", " / "))
+	_check("result screen (newspaper)", hud.paper_mast.text == hud.paper_name and hud.paper_head.text.contains("%d명" % rescued_before) and hud.paper_body.text.contains("오전 5시 40분께") and hud.paper.get_meta("holder").modulate.a > 0.9,
+			hud.paper_head.text + " / " + hud.paper_sub.text)
+	print("TEST article: ", hud._result_text().replace("\n", " / "))
 
 
 ## 2층: 계단으로 오르내리기, 층마다 상태 보존, 수술등에 배터리 옮겨 꽂기, 구한 사람이 내려가기, 층을 건너는 교대
@@ -733,7 +734,15 @@ func _basement(level1: Level, player) -> void:
 	var keep := [GameState.dawn_cured, GameState.rescued]
 	GameState.dawn_cured = 40
 	var txt: String = hud._result_text()
-	_check("power ending article", txt.contains(hud.paper_name) and txt.contains("발전기") and txt.contains("%d명 모두" % (GameState.rescued + 40)), txt.replace("\n", " / ").left(120))
+	_check("power ending article", txt.contains(hud.paper_name) and txt.contains("발전기") and txt.contains("%d명도 깨어나" % 40), txt.replace("\n", " / ").left(200))
+	# 교대 기록이 기사에 들어가는가
+	GameState.fallen = [{"name": "", "clock": 222.0, "floor": 2}]
+	var keep_name: String = GameState.player_name
+	GameState.player_name = "간호사 송현아"
+	txt = hud._result_text()
+	_check("article names who fell inside", txt.contains("오전 3시 40분께 야간 근무 간호사 A씨") and txt.contains("2층 수술·중환자동에서 쓰러졌다") and txt.contains("뒤이어 들어갔고") and txt.contains("간호사 송현아 씨"), txt.replace("\n", " / ").right(260))
+	GameState.fallen = []
+	GameState.player_name = keep_name
 	GameState.ending = "dawn"
 	GameState.dawn_cured = keep[0]
 	# 뒷정리: 불을 끄고 1층으로 올라간다 (뒤의 해돋이 점검이 정전 상태를 가정함)

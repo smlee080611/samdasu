@@ -11,6 +11,9 @@ extends Node3D
 ## 새 층 추가: 층 씬을 만들어 Floors 아래에 끌어다 놓고, 위아래 층에 같은 Side의 계단(stairs.tscn)을 하나씩 두면 끝.
 
 @export var start_floor := 1           ## 게임을 시작하는 층 (개발 중에 2층부터 해 보고 싶으면 2로)
+## 개발용 (에디터 실행에서만): 지하 발전기실 크랭크 앞에서 시작한다. 열쇠 하나와, 마당에서 기다리는 환자 3명을 준다.
+## 1·2층을 다 밀지 않고 크랭크 돌리는 모습·광인 몰려오기·차단기를 바로 볼 수 있게. 웹 빌드(릴리스)에서는 꺼진다
+@export var dev_generator := false
 @export var fade_time := 0.45          ## 계단을 오르내릴 때 화면이 어두워지는 시간
 
 const PERSON_SCENE := preload("res://scenes/person.tscn")
@@ -44,13 +47,18 @@ func _ready() -> void:
 			levels[c.floor_no] = c
 			c.visible = true     # 에디터에서 꺼 둔 층도 게임에서는 보여야 한다
 			c.position = Vector3.ZERO
+	var dev_gen := dev_generator and OS.is_debug_build() and not ("selftest" in OS.get_cmdline_user_args())
+	if dev_gen and levels.has(-1):
+		start_floor = -1
 	current = start_floor if levels.has(start_floor) else levels.keys().min()
 	for f in levels:
 		if f != current:
 			floors_root.remove_child(levels[f])
 	visited[current] = true
 	GameState.floor_no = current
-	if current != 1:
+	if dev_gen and levels.has(-1) and levels.has(1):
+		_dev_generator.call_deferred()
+	elif current != 1:
 		_place_player_at_start.call_deferred()
 	if "selftest" in OS.get_cmdline_user_args():
 		var t := Node.new()
@@ -73,6 +81,45 @@ func _place_player_at_start() -> void:
 		player.global_position = lv.tile_center(s.arrive_tile)
 		player.rotation = Vector3(0, deg_to_rad(s.arrive_yaw), 0)
 		return
+
+func _dev_generator() -> void:
+	var lv: Level = levels[-1]
+	var player := get_tree().get_first_node_in_group("player")
+	var gen: Node3D = null
+	for n in lv.find_children("*", "Node3D", true, false):
+		if n.is_in_group("generator"):
+			gen = n
+	if gen == null:
+		return
+	var t: Vector2i = gen.crank_tiles[0] + Vector2i(0, 2)
+	player.global_position = lv.tile_center(t)
+	player.look_at(Vector3(gen.global_position.x, player.global_position.y, gen.global_position.z), Vector3.UP)
+	player.keys += 1
+	player.headlamp.on = true
+	# 플레이어가 열쇠로 열고 들어온 것처럼, 발전기에서 가장 가까운 잠긴 문(발전기실 문)을 활짝 열어 둔다 (내려오는 사람이 막히지 않게)
+	var door: Node3D = null
+	for d in lv.get_node("Doors").get_children():
+		if d.locked and (door == null or d.global_position.distance_to(gen.global_position) < door.global_position.distance_to(gen.global_position)):
+			door = d
+	if door:
+		door.locked = false
+		door.amount = 1.0
+		door._apply()
+	GameState.tutorial_seen = true
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and not GameState.intro_seen:
+		hud._end_intro()   # 시작 연출은 HUD가 먼저 띄웠으니 바로 끝낸다
+	var yard: Level = levels[1]
+	for i in 3:   # 마당에서 기다리는 환자 (직원은 교대용이라 크랭크를 돌리러 오지 않을 수 있어서 환자로)
+		var h := PERSON_SCENE.instantiate()
+		h.person_name = "환자 개발용%d" % (i + 1)
+		h.state = h.State.CURED
+		h.waiting = true
+		h.counted = true
+		yard.get_node("People").add_child(h)
+		h.wait_pos = yard.take_wait_spot()
+		h.position = h.wait_pos
+	GameState.say("(개발용) 지하 발전기실에서 시작. 크랭크에 E를 길게.")
 
 func _exit_tree() -> void:
 	# 떼어 둔 층은 씬과 같이 지워지지 않으니 직접 지운다 (F9 다시 시작할 때 새지 않게)
@@ -211,6 +258,7 @@ func power_ending() -> void:
 				woke += 1
 	GameState.dawn_cured = woke
 	GameState.dawn_left = 0
+	GameState.power_clock = GameState.clock_minutes
 	GameState.ending = "power"
 	GameState.night_over = true
 	var night := get_tree().get_first_node_in_group("night")

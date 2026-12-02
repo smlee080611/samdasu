@@ -317,6 +317,8 @@ func _relay(heir: Node) -> void:
 	for i in hand_stick.get_child_count():
 		hand_stick.get_child(i).visible = i < chemlights
 	GameState.rescued -= 1
+	GameState.fallen.append({"name": GameState.player_name, "clock": GameState.clock_minutes, "floor": GameState.floor_no})   # 결과 기사용
+	GameState.player_name = heir.person_name
 	# 이어받는 사람이 다른 층(1층 마당)에 있으면 그 층으로 바꾼다. 굳은 나와 물건은 원래 층에 남는다
 	var heir_level := heir.get_parent().get_parent() as Level
 	if heir_level and not heir_level.is_inside_tree():

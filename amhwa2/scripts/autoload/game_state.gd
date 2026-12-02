@@ -30,6 +30,12 @@ var clock_minutes := 130.0  # 벽시계가 가리키는 시각(자정부터 분)
 var night_over := false     # 해가 떠서 결과 화면을 보여 주는 중
 var dawn_cured := 0         # 해가 뜰 때 햇빛이 닿아 저절로 깨어난 사람
 var dawn_left := 0          # 해가 떠도 어둠 속에 남은 사람(석상·광인)
+# 결과 기사(hud.gd _article)에 쓰는 이번 밤의 기록
+var player_name := ""       # 지금 플레이어가 누구인가. "" = 처음 들어간 야간 근무 간호사(이름 없음, 기사에선 A씨)
+var fallen: Array = []      # 안에서 굳은 사람들 (교대 때마다): {"name", "clock", "floor"}
+var left_by_floor := {}     # 해가 떠도 남은 사람, 층별 (층 번호 → 명)
+var generator_tried := false   # 발전기 크랭크를 한 번이라도 잡았나
+var power_clock := -1.0     # 전 층에 불이 들어온 시각 (벽시계 분). 발전기 엔딩일 때만
 var ui_blocking := false   # 시작 연출, 쪽지 읽는 중: 플레이어와 광인이 멈춘다
 var intro_seen := false    # 시작 연출은 처음 한 번만 (F9로 다시 해도 안 나옴). reset()에서 지우지 않는다
 var tutorial_seen := false # 튜토리얼도 처음 한 판만. reset()에서 지우지 않는다
@@ -51,6 +57,11 @@ func reset() -> void:
 	night_over = false
 	dawn_cured = 0
 	dawn_left = 0
+	player_name = ""
+	fallen = []
+	left_by_floor = {}
+	generator_tried = false
+	power_clock = -1.0
 
 func open_note(title: String, body: String) -> void:
 	ui_blocking = true

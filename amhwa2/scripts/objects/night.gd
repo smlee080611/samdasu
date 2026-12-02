@@ -99,6 +99,7 @@ func sunrise() -> void:
 				cured += 1
 			else:
 				left += 1
+				GameState.left_by_floor[level.floor_no] = GameState.left_by_floor.get(level.floor_no, 0) + 1   # 결과 기사: 어느 층에 남았나
 	GameState.dawn_cured = cured
 	GameState.dawn_left = left
 	GameState.night_over = true

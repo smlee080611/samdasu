@@ -93,6 +93,7 @@ func _call_help() -> void:
 	elif not _called or _helpers().is_empty():
 		GameState.say("혼자서는 꿈쩍도 하지 않는다.\n마당에 구해 둔 사람이 있어야 한다. (%d명이 함께 돌려야 한다)" % need_people)
 	_called = true
+	GameState.generator_tried = true   # 결과 기사: 발전기를 돌리려 했다
 
 func get_hint() -> String:
 	if running:
