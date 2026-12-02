@@ -37,6 +37,11 @@ var left_by_floor := {}     # 해가 떠도 남은 사람, 층별 (층 번호 �
 var generator_tried := false   # 발전기 크랭크를 한 번이라도 잡았나
 var power_clock := -1.0     # 전 층에 불이 들어온 시각 (벽시계 분). 발전기 엔딩일 때만
 var ui_blocking := false   # 시작 연출, 쪽지 읽는 중: 플레이어와 광인이 멈춘다
+# 설정 (Esc 설정 창, ui/settings_panel.gd). user://settings.cfg에 저장돼서 다음에 켜도 남는다. reset()에서 지우지 않는다
+var volume := 1.0          # 전체 소리 크기 0~1
+var mouse_mult := 1.0      # 마우스 감도 배수 (player.mouse_sens에 곱한다)
+var brightness := 1.0      # 화면 밝기 배수 (발표장 프로젝터처럼 어두운 화면에서 올린다)
+const SETTINGS_PATH := "user://settings.cfg"
 var intro_seen := false    # 시작 연출은 처음 한 번만 (F9로 다시 해도 안 나옴). reset()에서 지우지 않는다
 var tutorial_seen := false # 튜토리얼도 처음 한 판만. reset()에서 지우지 않는다
 var tutorial_on := false   # 이번 판에 튜토리얼이 돌고 있다 (HUD가 조작 안내 줄을 한꺼번에 띄우지 않게)
@@ -113,3 +118,31 @@ func can_leave() -> bool:
 ## 층 이름: 1 → "1F", -1 → "B1" (지하 1층)
 func floor_label(n: int) -> String:
 	return "B%d" % -n if n < 0 else "%dF" % n
+
+# ---------- 설정 ----------
+func _enter_tree() -> void:
+	load_settings()
+
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS_PATH) == OK:
+		volume = clampf(float(cf.get_value("settings", "volume", 1.0)), 0.0, 1.0)
+		mouse_mult = clampf(float(cf.get_value("settings", "mouse", 1.0)), 0.2, 3.0)
+		brightness = clampf(float(cf.get_value("settings", "brightness", 1.0)), 0.6, 2.0)
+	apply_settings()
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("settings", "volume", volume)
+	cf.set_value("settings", "mouse", mouse_mult)
+	cf.set_value("settings", "brightness", brightness)
+	cf.save(SETTINGS_PATH)
+
+## 소리 크기와 화면 밝기를 지금 값으로 맞춘다 (마우스 감도는 player.gd가 읽어 쓴다)
+func apply_settings() -> void:
+	AudioServer.set_bus_mute(0, volume <= 0.001)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.001)))
+	var we := get_tree().get_first_node_in_group("world_env") as WorldEnvironment if is_inside_tree() else null
+	if we and we.environment:
+		we.environment.adjustment_enabled = not is_equal_approx(brightness, 1.0)
+		we.environment.adjustment_brightness = brightness

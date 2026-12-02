@@ -28,6 +28,7 @@ carve(1, 2, 1, 2, "v")                               # 1층으로 내려가는 �
 carve(5, 9, 1, 4); door(7, 5, True)                  # 제1수술실 (응급 수술 중이던 곳, 문이 열려 있음)
 carve(11, 15, 1, 4); door(13, 5)                     # 회복실
 carve(17, 21, 1, 5)                                  # 엘리베이터 홀 + 중앙 계단(막힘)
+carve(20, 21, 1, 2, "v")                             # 중앙 계단: 1층에서 올라오는 계단의 구멍 (1층 stair_flight와 같은 자리, 막아 둠)
 carve(23, 27, 1, 4); door(25, 5)                     # 제2수술실
 carve(29, 33, 1, 4); door(31, 5)                     # 마취·준비실
 carve(35, 36, 1, 4); g[5][36] = "."                  # 동쪽 비상계단
@@ -74,9 +75,12 @@ put("cart", (3, 1), (0, -1), 0.5, block=True)          # 3층으로 가는 계�
 put("wheelchair", (3, 2), (1, 0), 0.7)
 # ---------- 엘리베이터 홀 (1층과 같은 자리) ----------
 put("elevator", (17, 1), (0, -1), 0.0, gap=0.0); put("elevator", (18, 1), (0, -1), 0.0, gap=0.0)
-put_at("stair_flight", 42, 6, 0)
-for t in ((20, 1), (21, 1), (20, 2), (21, 2)): nav_block(t)
-put_at("barricade", 42, 7.0, 0); blocked.add((20, 3)); nav_block((21, 3))
+# 중앙 계단: 2층이 꼭대기라 올라가는 계단은 없고, 1층에서 올라오는 계단의 구멍만 있다 (양 끝 비상계단과 같은 방식).
+# 예전엔 1층과 똑같이 올라가는 계단을 그려서, 1층 계단이 2층 어디로 나오는지 맞지 않았다 (12/2)
+put_at("stair_down_mid", 42, 6, 0)
+blocked.update({(20, 1), (21, 1), (20, 2), (21, 2)})
+# 바리케이드는 (20,3)과 (21,3) 두 칸에 걸쳐 있다. 소품 위치(x=42)는 (21,3)으로만 잡혀서 (20,3)은 광인이 걸어 들어갔다 → 두 칸 다 막는다
+put_at("barricade", 42, 7.0, 0); nav_block((20, 3)); nav_block((21, 3))
 put("wheelchair", (17, 4), (-1, 0), 0.7, along=0.3)
 put("bed", (21, 4), (1, 0), 1.85, block=True)                     # 이송 침대가 홀에 멈춰 있음
 # ---------- 제1수술실 (5~9, 1~4): 수술대는 7열 가운데 ----------
@@ -313,8 +317,8 @@ for name, t, d, fx, reach_, drain, rn in LAMPS:
     arr = ", ".join(f"{a}, {b}, {c}" for a, b, c in fx)
     o.append(f'[node name="{name}" parent="Lamps" instance=ExtResource("lamp")]\ntransform = {T(round(x, 3), 0, round(z, 3), DIR_YAW[d])}\n'
              f'fixtures = PackedVector3Array({arr})\nreach = {reach_}\ndrain_per_sec = {drain}\nroom_name = "{rn}"\n')
-o.append(f'[node name="StairsW" parent="." instance=ExtResource("stairs")]\ntransform = {T(4, 0, 6.6, 0)}\nside = "W"\nto_floor = 1\narrive_tile = Vector2i({EXIT_W[0]}, {EXIT_W[1]})\n')
-o.append(f'[node name="StairsE" parent="." instance=ExtResource("stairs")]\ntransform = {T(72, 0, 6.6, 0)}\nside = "E"\nto_floor = 1\narrive_tile = Vector2i({EXIT_E[0]}, {EXIT_E[1]})\n')
+o.append(f'[node name="StairsW" parent="." instance=ExtResource("stairs")]\ntransform = {T(4, 0, 6.25, 0)}\nside = "W"\nto_floor = 1\narrive_tile = Vector2i({EXIT_W[0]}, {EXIT_W[1]})\n')
+o.append(f'[node name="StairsE" parent="." instance=ExtResource("stairs")]\ntransform = {T(72, 0, 6.25, 0)}\nside = "E"\nto_floor = 1\narrive_tile = Vector2i({EXIT_E[0]}, {EXIT_E[1]})\n')
 cnt = {}
 for kind, x, y, z, yaw, extra in props:
     cnt[kind] = cnt.get(kind, 0) + 1

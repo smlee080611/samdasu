@@ -51,29 +51,31 @@ s.save(f"{D}/anesthesia.tscn")
 # 내려가는 계단 (4m 동안 3m 내려감, 북쪽(-z)으로 내려감). 원점 = 계단 맨 위 앞 가장자리 가운데 (바닥 높이)
 # 바닥에 뚫린 계단 구멍 안쪽에 계단·옆벽·바닥을 그린다. 구멍 둘레는 난간과 보이지 않는 벽(문 틈 레이어 16)으로 막는다.
 # 레이어 16은 플레이어만 막고 빛은 통과시킨다 (구멍 위로 빛이 지나가야 하니까)
-s = Scene("StaticBody3D", "StairDown", "collision_layer = 16\ncollision_mask = 0\n")
-step = s.mat("step", (0.55, 0.54, 0.5), 0.9)
-nose = s.mat("nose", (0.3, 0.3, 0.3), 0.6, 0.3)
-wall = s.mat("wall", (0.36, 0.37, 0.35), 0.95)
-rail = s.mat("rail", (0.5, 0.52, 0.53), 0.4, 0.6)
-dark = s.mat("dark", (0.0, 0.0, 0.0), 1.0)
-for i in range(8):
-    top_y = round(-0.375 * (i + 1), 3); z = round(-0.25 - 0.5 * i, 3)
-    h = round(3.3 + top_y, 3)
-    s.box(f"Step{i}", step, (3.8, h, 0.5), (0, round(top_y - h / 2, 3), z))
-    s.box(f"Nose{i}", nose, (3.8, 0.03, 0.06), (0, round(top_y + 0.01, 3), round(z + 0.22, 3)))
-for side in (-1, 1):
-    s.box(f"Side{side}", wall, (0.04, 3.3, 4.0), (side * 1.92, -1.65, -2.0))
-s.box("Back", dark, (3.8, 3.3, 0.04), (0, -1.65, -4.0))
-s.box("Bottom", dark, (3.8, 0.02, 4.0), (0, -3.3, -2.0))
-s.box("FrontLip", wall, (3.8, 0.4, 0.04), (0, -0.2, 0.0))
-# 동쪽(+x) 난간: 계단참 쪽으로 열려 있어서 떨어지지 않게
-for i, z in enumerate((-0.1, -1.4, -2.7, -3.9)):
-    s.box(f"Post{i}", rail, (0.04, 1.0, 0.04), (1.85, 0.5, z))
-s.box("Rail", rail, (0.05, 0.05, 3.9), (1.85, 1.0, -2.0))
-s.box("Rail2", rail, (0.03, 0.03, 3.9), (1.85, 0.55, -2.0))
-s.collider((3.8, 1.2, 4.0), (0, 0.6, -2.0))
-s.save(f"{D}/stair_down.tscn")
+for fname, rails in (("stair_down", ((1, ""),)), ("stair_down_mid", ((1, ""), (-1, "W")))):
+    s = Scene("StaticBody3D", "StairDown", "collision_layer = 16\ncollision_mask = 0\n")
+    step = s.mat("step", (0.55, 0.54, 0.5), 0.9)
+    nose = s.mat("nose", (0.3, 0.3, 0.3), 0.6, 0.3)
+    wall = s.mat("wall", (0.36, 0.37, 0.35), 0.95)
+    rail = s.mat("rail", (0.5, 0.52, 0.53), 0.4, 0.6)
+    dark = s.mat("dark", (0.0, 0.0, 0.0), 1.0)
+    for i in range(8):
+        top_y = round(-0.375 * (i + 1), 3); z = round(-0.25 - 0.5 * i, 3)
+        h = round(3.3 + top_y, 3)
+        s.box(f"Step{i}", step, (3.8, h, 0.5), (0, round(top_y - h / 2, 3), z))
+        s.box(f"Nose{i}", nose, (3.8, 0.03, 0.06), (0, round(top_y + 0.01, 3), round(z + 0.22, 3)))
+    for side in (-1, 1):
+        s.box(f"Side{side}", wall, (0.04, 3.3, 4.0), (side * 1.92, -1.65, -2.0))
+    s.box("Back", dark, (3.8, 3.3, 0.04), (0, -1.65, -4.0))
+    s.box("Bottom", dark, (3.8, 0.02, 4.0), (0, -3.3, -2.0))
+    s.box("FrontLip", wall, (3.8, 0.4, 0.04), (0, -0.2, 0.0))
+    # 난간: 계단참 쪽으로 열려 있어서 떨어지지 않게. 비상계단은 동쪽(+x)만, 홀 한가운데의 중앙 계단은 양쪽
+    for sx, tag in rails:
+        for i, z in enumerate((-0.1, -1.4, -2.7, -3.9)):
+            s.box(f"Post{tag}{i}", rail, (0.04, 1.0, 0.04), (sx * 1.85, 0.5, z))
+        s.box(f"Rail{tag}", rail, (0.05, 0.05, 3.9), (sx * 1.85, 1.0, -2.0))
+        s.box(f"Rail{tag}2", rail, (0.03, 0.03, 3.9), (sx * 1.85, 0.55, -2.0))
+    s.collider((3.8, 1.2, 4.0), (0, 0.6, -2.0))
+    s.save(f"{D}/{fname}.tscn")
 
 # 수술등·중환자실 천장등의 비상 배터리함 (벽에 붙음, 앞면 +z). 등 자체는 surgical_light.gd가 fixtures 위치에 만든다
 s = Scene("StaticBody3D", "SurgicalLight", "collision_layer = 4\ncollision_mask = 0\n")

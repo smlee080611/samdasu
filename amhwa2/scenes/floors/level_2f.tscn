@@ -33,7 +33,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/sign.tscn" id="p_sign"]
 [ext_resource type="PackedScene" path="res://scenes/props/sink.tscn" id="p_sink"]
 [ext_resource type="PackedScene" path="res://scenes/props/stair_down.tscn" id="p_stair_down"]
-[ext_resource type="PackedScene" path="res://scenes/props/stair_flight.tscn" id="p_stair_flight"]
+[ext_resource type="PackedScene" path="res://scenes/props/stair_down_mid.tscn" id="p_stair_down_mid"]
 [ext_resource type="PackedScene" path="res://scenes/props/table.tscn" id="p_table"]
 [ext_resource type="PackedScene" path="res://scenes/props/wheelchair.tscn" id="p_wheelchair"]
 
@@ -58,8 +58,8 @@ texture_filter = 4
 [node name="Level2F" type="Node3D"]
 script = ExtResource("level")
 wall_map = "######################################
-#vv.#.....#.....#.....#.....#.....#vv#
-#vv.#.....#.....#.....#.....#.....#vv#
+#vv.#.....#.....#...vv#.....#.....#vv#
+#vv.#.....#.....#...vv#.....#.....#vv#
 #...#.....#.....#.....#.....#.....#..#
 #...#.....#.....#.....#.....#.....#..#
 ##.####.#####.###.....###.#####.####.#
@@ -279,13 +279,13 @@ drain_per_sec = 3.0
 room_name = "중환자실"
 
 [node name="StairsW" parent="." instance=ExtResource("stairs")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 4, 0, 6.6)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 4, 0, 6.25)
 side = "W"
 to_floor = 1
 arrive_tile = Vector2i(2, 4)
 
 [node name="StairsE" parent="." instance=ExtResource("stairs")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 72, 0, 6.6)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 72, 0, 6.25)
 side = "E"
 to_floor = 1
 arrive_tile = Vector2i(36, 4)
@@ -309,25 +309,16 @@ transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 35.0, 0.0, 2.0)
 [node name="elevator_2" parent="Props" instance=ExtResource("p_elevator")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 37.0, 0.0, 2.0)
 
-[node name="stair_flight_1" parent="Props" instance=ExtResource("p_stair_flight")]
+[node name="stair_down_mid_1" parent="Props" instance=ExtResource("p_stair_down_mid")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 42, 0.0, 6)
-
-[node name="nav_block_1" parent="Props" instance=ExtResource("p_nav_block")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 41, 0.0, 3)
-
-[node name="nav_block_2" parent="Props" instance=ExtResource("p_nav_block")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 43, 0.0, 3)
-
-[node name="nav_block_3" parent="Props" instance=ExtResource("p_nav_block")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 41, 0.0, 5)
-
-[node name="nav_block_4" parent="Props" instance=ExtResource("p_nav_block")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 43, 0.0, 5)
 
 [node name="barricade_1" parent="Props" instance=ExtResource("p_barricade")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 42, 0.0, 7.0)
 
-[node name="nav_block_5" parent="Props" instance=ExtResource("p_nav_block")]
+[node name="nav_block_1" parent="Props" instance=ExtResource("p_nav_block")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 41, 0.0, 7)
+
+[node name="nav_block_2" parent="Props" instance=ExtResource("p_nav_block")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 43, 0.0, 7)
 
 [node name="wheelchair_2" parent="Props" instance=ExtResource("p_wheelchair")]

@@ -74,6 +74,7 @@ var swing_kind := 0
 const BATON_REST_POS := Vector3(0.3, -0.34, -0.6)
 const BATON_REST_ROT := Vector3(-0.55, 0.0, -0.22)   # 끝이 앞쪽 위를 향하게
 @export var mouse_sens := 0.0025
+var _bandage_sfx: Node   # 붕대 감는 소리 (감다 말면 끈다)
 @export var lantern_scene: PackedScene
 @export var lanterns_held := 0
 
@@ -116,7 +117,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		# 그대로 쓰면 시점이 순간이동하듯 돌아가서, 한 번에 이 이상 튀는 움직임은 버린다
 		if OS.has_feature("web") and e.relative.length() > web_mouse_spike:
 			return
-		var sens := mouse_sens * look_mult()
+		var sens := mouse_sens * GameState.mouse_mult * look_mult()   # mouse_mult: 설정 창의 마우스 감도
 		rotate_y(-e.relative.x * sens)
 		head.rotation.x = clamp(head.rotation.x - e.relative.y * sens, -1.3, 1.3)
 	if GameState.is_frozen():
@@ -641,14 +642,19 @@ func _pick_up(l: Node3D) -> void:
 func _bandage(dt: float) -> void:
 	if Input.is_action_pressed("check_pocket") and bandages > 0 and injury > 0.5 and kneel_t <= 0.0:
 		if bandage_t == 0.0:
-			Sfx.play("rummage", -8.0)
+			Sfx.stop(_bandage_sfx)   # C를 톡톡 끊어 눌러도 소리가 겹치지 않게
+			_bandage_sfx = Sfx.play("rummage", -8.0)
 		bandage_t += dt
 		if bandage_t >= bandage_seconds:
+			_bandage_sfx = null      # 다 감았으면 소리는 끝까지 둔다
 			bandage_t = 0.0
 			bandages -= 1
 			injury = maxf(0.0, injury - bandage_heal)
 			GameState.say("붕대를 감았다." if bandages > 0 else "마지막 붕대를 감았다.")
 	else:
+		if bandage_t > 0.0:
+			Sfx.stop(_bandage_sfx)   # 감다 말았다
+			_bandage_sfx = null
 		bandage_t = 0.0
 
 ## 어둠 속 광인이 가까울수록, 몸이 굳을수록 심장이 크고 빨리 뛴다

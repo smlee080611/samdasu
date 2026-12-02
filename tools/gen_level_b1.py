@@ -201,7 +201,7 @@ for t, fl in BREAKERS:
     cx, cz = cen(t)
     name = {-1: "차단기_B1", 1: "차단기_1F", 2: "차단기_2F"}[fl]
     o.append(f'[node name="{name}" parent="Machines" instance=ExtResource("breaker")]\ntransform = {T(cx + 0.99, 0, cz, -90)}\nfloor_no = {fl}\n')
-o.append(f'[node name="StairsB" parent="." instance=ExtResource("stairs")]\ntransform = {T(4, 0, 6.6, 0)}\nside = "B"\nto_floor = 1\narrive_tile = Vector2i({ARRIVE[0]}, {ARRIVE[1]})\n')
+o.append(f'[node name="StairsB" parent="." instance=ExtResource("stairs")]\ntransform = {T(4, 0, 6.25, 0)}\nside = "B"\nto_floor = 1\narrive_tile = Vector2i({ARRIVE[0]}, {ARRIVE[1]})\n')
 cnt = {}
 for kind, x, y, z, yaw, extra in props:
     cnt[kind] = cnt.get(kind, 0) + 1

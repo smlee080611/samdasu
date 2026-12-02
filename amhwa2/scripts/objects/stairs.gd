@@ -10,7 +10,10 @@ extends Area3D
 @export var to_floor := 2                   ## 이 계단이 이어지는 층
 @export var arrive_tile := Vector2i(2, 4)   ## 다른 층에서 이 계단으로 왔을 때 서는 칸
 @export var arrive_yaw := 180.0             ## 그때 바라보는 방향 (180 = 남쪽, 복도 쪽)
-@export var zone := Vector3(3.8, 1.0, 1.2)  ## 밟으면 층을 옮기는 범위 (이 노드 기준 상자)
+## 밟으면 층을 옮기는 범위 (이 노드 기준 상자). 노드는 첫 단 바로 앞(0.25m)에 두고 깊이는 0.5m:
+## 몸이 첫 단에 닿을 만큼(약 0.5m 안) 다가가야 걸린다. 예전엔 깊이 1.2m라 첫 단 1.5m 앞, 계단실에 들어서기만 해도
+## 층이 바뀌어서 계단 옆의 석상·물건에 다가가다 엉뚱하게 올라갔다 (12/2 플테)
+@export var zone := Vector3(3.8, 1.0, 0.5)
 
 func _ready() -> void:
 	add_to_group("stairs")

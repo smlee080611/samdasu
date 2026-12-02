@@ -263,6 +263,7 @@ func _new_tests(level: Level, player) -> void:
 	level = get_tree().get_first_node_in_group("level")
 	await _tutorial(level, player)
 	await _playtest_fixes(level, player)
+	await _playtest_fixes2(level, player)
 	# 하룻밤: 시계와 하늘. 시간은 HUD에 숫자로 안 나온다
 	var night = get_tree().get_first_node_in_group("night")
 	_check("night 35min (1F+2F+B1)", absf(night.night_seconds - 2100.0) < 1.0, "night=%ds" % night.night_seconds)
@@ -335,7 +336,7 @@ func _floors(level1: Level, player) -> void:
 	player._place()
 	var lan1: Node3D = player.placed_lanterns[-1]
 	# 서쪽 계단 첫 단 앞으로 걸어 들어가기
-	player.global_position = Vector3(4, 0, 6.8)
+	player.global_position = Vector3(4, 0, 6.45)
 	player.rotation = Vector3.ZERO
 	await _wait(100)
 	var here = get_tree().get_first_node_in_group("level")
@@ -413,7 +414,7 @@ func _floors(level1: Level, player) -> void:
 	# 2층에 랜턴 하나 두고 내려간다
 	player._place()
 	var lan2: Node3D = player.placed_lanterns[-1]
-	player.global_position = Vector3(4, 0, 6.8)
+	player.global_position = Vector3(4, 0, 6.45)
 	await _wait(100)
 	_check("stairs down to 1F", GameState.floor_no == 1 and level1.is_inside_tree() and not l2.is_inside_tree() and lan1.is_inside_tree() and not lan2.is_inside_tree(),
 			"floor=%d" % GameState.floor_no)
@@ -422,7 +423,7 @@ func _floors(level1: Level, player) -> void:
 	_check("came-down walks out", came.tile != Vector2i(2, 4) or came.waiting, "tile=%s waiting=%s" % [came.tile, came.waiting])
 	player._pick_up(lan1)
 	# 다시 올라가 랜턴이 그대로 있는지
-	player.global_position = Vector3(72, 0, 6.8)
+	player.global_position = Vector3(72, 0, 6.45)
 	await _wait(100)
 	_check("2F state kept", GameState.floor_no == 2 and lan2.is_inside_tree() and player.global_position.distance_to(l2.tile_center(Vector2i(36, 4))) < 0.5, "pos=%s" % player.global_position)
 	player.global_position = lan2.global_position + Vector3(0.5, 0, 0)
@@ -763,7 +764,7 @@ func _basement(level1: Level, player) -> void:
 	for q in b1.get_node("People").get_children():
 		if q.state == 1:
 			q._set_state(0)
-	player.global_position = Vector3(4, 0, 6.9)
+	player.global_position = Vector3(4, 0, 6.45)
 	await _wait(100)
 	_check("stairs back up to 1F", GameState.floor_no == 1 and level1.is_inside_tree() and level1.to_tile(player.global_position) == Vector2i(27, 9), "floor=%d tile=%s" % [GameState.floor_no, level1.to_tile(player.global_position)])
 	player.keys = 0
@@ -1029,3 +1030,57 @@ func _playtest_fixes(level: Level, player) -> void:
 	_check("cure about 6s, battery per person unchanged (~50)", fresh.sanity_speed >= 0.15 and per_person > 45.0 and per_person < 60.0, "sanity %.2f, battery %.1f" % [fresh.sanity_speed, per_person])
 	_check("cured people walk faster", fresh.walk_out_speed >= 2.2 and fresh.walk_out_speed < player.walk_speed, "%.1f" % fresh.walk_out_speed)
 	fresh.free()
+
+## 12/2 플테 두 번째 묶음: 계단 판정 범위, 바리케이드 칸, 2층 중앙 계단, 뒤지는 소리 겹침, 설정 창
+func _playtest_fixes2(level: Level, player) -> void:
+	var main = get_tree().get_first_node_in_group("main")
+	var hud = get_tree().get_first_node_in_group("hud")
+	GameState.ui_blocking = false
+	# 바리케이드가 걸친 두 칸은 둘 다 길찾기에서 막힌다 (예전엔 (20,3)으로 광인이 걸어 들어갔다)
+	_check("barricade blocks both tiles (1F)", not level.is_walkable(Vector2i(20, 3)) and not level.is_walkable(Vector2i(21, 3)) and level.is_walkable(Vector2i(19, 3)), "")
+	# 계단: 계단실에 들어서기만 해서는(첫 단 1.2m 앞) 층이 안 바뀐다. 첫 단에 닿아야 바뀐다
+	player.global_position = level.tile_center(Vector2i(2, 4))
+	player.rotation = Vector3.ZERO
+	await _wait(10)
+	player.global_position = Vector3(4, 0, 7.2)
+	await _wait(60)
+	_check("stairs: standing in the stair room does not change floor", GameState.floor_no == 1, "floor=%d" % GameState.floor_no)
+	player.global_position = Vector3(4, 0, 6.5)
+	await _wait(100)
+	var l2 = get_tree().get_first_node_in_group("level")
+	_check("stairs: touching the first step does", GameState.floor_no == 2 and l2.floor_no == 2, "floor=%d" % GameState.floor_no)
+	# 2층 중앙 계단: 올라가는 계단이 아니라 1층에서 올라오는 계단의 구멍 (막아 둠). 바리케이드 두 칸도 막힘
+	_check("2F central stair is an opening down, barricaded", l2.rows[1][20] == "v" and l2.rows[2][21] == "v" and not l2.is_walkable(Vector2i(20, 3)) and not l2.is_walkable(Vector2i(21, 3))
+			and l2.get_node("Props").find_child("stair_down_mid_1", false, false) != null, "")
+	player.global_position = Vector3(4, 0, 6.5)
+	await _wait(100)
+	_check("back on 1F", GameState.floor_no == 1, "floor=%d" % GameState.floor_no)
+	level = get_tree().get_first_node_in_group("level")
+	# 뒤지는 소리: 손을 떼면 끊긴다 (끊어 눌러도 겹치지 않는다)
+	var prop: Node = null
+	for pr in level.get_node("Props").get_children():
+		if pr.get("loot") != null and pr.loot != "" and not pr.searched:
+			prop = pr
+			break
+	if prop:
+		prop.hold(0.1)
+		var snd: Node = prop._rummage
+		var playing: bool = snd != null and is_instance_valid(snd)
+		prop.release(0.1)
+		await _wait(3)
+		_check("rummage sound stops on release", playing and not is_instance_valid(snd) and not prop.searched, "")
+	# 설정 창: 열면 게임이 멈추고, 값이 바로 적용되고, 닫으면 풀린다
+	var keep := [GameState.volume, GameState.mouse_mult, GameState.brightness]
+	hud.settings.open()
+	_check("settings open pauses the game", hud.settings.visible and GameState.is_frozen(), "")
+	hud.settings.sliders["mouse"].value = 2.0
+	hud.settings.sliders["brightness"].value = 1.5
+	hud.settings.sliders["volume"].value = 0.5
+	var env: Environment = get_tree().get_first_node_in_group("world_env").environment
+	_check("settings apply at once", is_equal_approx(GameState.mouse_mult, 2.0) and env.adjustment_enabled and is_equal_approx(env.adjustment_brightness, 1.5)
+			and absf(AudioServer.get_bus_volume_db(0) - linear_to_db(0.5)) < 0.1, "mouse %.2f bright %.2f" % [GameState.mouse_mult, env.adjustment_brightness])
+	hud.settings.sliders["volume"].value = keep[0]
+	hud.settings.sliders["mouse"].value = keep[1]
+	hud.settings.sliders["brightness"].value = keep[2]
+	hud.settings.close()
+	_check("settings close resumes", not hud.settings.visible and not GameState.ui_blocking and is_equal_approx(GameState.brightness, keep[2]), "")

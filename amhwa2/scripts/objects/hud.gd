@@ -69,6 +69,11 @@ func _ready() -> void:
 	GameState.tip_cleared.connect(_clear_tip)
 	GameState.note_opened.connect(_open_note)
 	_make_paper()
+	# 설정 창 (Esc): 소리 크기, 마우스 감도, 화면 밝기, 조작법. 맨 위에 그려지게 Root의 마지막 자식으로 둔다
+	settings = Control.new()
+	settings.set_script(load("res://scripts/ui/settings_panel.gd"))
+	$Root.add_child(settings)
+	GameState.apply_settings.call_deferred()   # 저장해 둔 화면 밝기를 이 판의 환경에 다시 입힌다
 	GameState.relay.connect(_play_relay)
 	note.visible = false
 	subtitle.modulate.a = 0.0
@@ -154,6 +159,18 @@ func _input(e: InputEvent) -> void:
 				or (e is InputEventKey and e.physical_keycode == KEY_ESCAPE):
 			_close_note()
 			get_viewport().set_input_as_handled()
+		return
+	# Esc: 설정 창 열기·닫기 (결과 화면·게임 끝 화면에서는 열지 않는다)
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
+		if settings.visible:
+			settings.close()
+			get_viewport().set_input_as_handled()
+		elif _can_open_settings():
+			settings.open()
+			get_viewport().set_input_as_handled()
+
+func _can_open_settings() -> bool:
+	return not settings.visible and not GameState.ui_blocking and not GameState.night_over and not GameState.game_over and not GameState.won
 
 # ---------- 자막 ----------
 func _show_subtitle(text: String, seconds := 4.0) -> void:
@@ -234,6 +251,8 @@ func _fade_key(to_alpha: float, seconds: float) -> void:
 @export var paper_color := Color(0.89, 0.86, 0.78)   ## 신문지 색 (오래된 종이)
 @export var ink_color := Color(0.12, 0.11, 0.1)
 var paper: PanelContainer
+var settings: Control          # 설정 창 (ui/settings_panel.gd)
+var _was_captured := false     # 지난 프레임에 마우스가 잡혀 있었나 (웹에서 잠금이 풀린 순간을 알아채려고)
 var paper_mast: Label
 var paper_date: Label
 var paper_head: Label
@@ -488,6 +507,12 @@ func _fill_paper() -> void:
 
 # ---------- 매 프레임 ----------
 func _process(dt: float) -> void:
+	# 웹: 브라우저가 Esc를 먼저 가져가 마우스 잠금만 풀고 게임에는 키를 안 넘겨 줄 때가 있다.
+	# 잠겨 있던 마우스가 풀린 순간을 보고 설정 창을 연다 (다른 탭으로 갔다 왔을 때도 멈춘 채로 기다린다)
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if OS.has_feature("web") and _was_captured and not captured and _can_open_settings() and not (intro.visible and not GameState.intro_seen):
+		settings.open()
+	_was_captured = captured
 	if player == null:
 		player = get_tree().get_first_node_in_group("player")
 		return

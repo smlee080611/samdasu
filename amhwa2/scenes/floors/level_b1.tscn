@@ -230,7 +230,7 @@ transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 39.99, 0, 23)
 floor_no = 2
 
 [node name="StairsB" parent="." instance=ExtResource("stairs")]
-transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 4, 0, 6.6)
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 4, 0, 6.25)
 side = "B"
 to_floor = 1
 arrive_tile = Vector2i(2, 4)

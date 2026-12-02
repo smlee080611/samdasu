@@ -10,6 +10,8 @@ extends StaticBody3D
 @export var search_seconds := 1.4
 var searched := false
 var _rummage_played := false
+var _rummage: Node           # 지금 나고 있는 뒤지는 소리. 손을 떼면 끈다
+var _refused := false        # 주머니가 꽉 차 못 챙겼다: E를 뗄 때까지 같은 말을 되풀이하지 않는다
 
 func _ready() -> void:
 	if blocks_path:
@@ -17,11 +19,14 @@ func _ready() -> void:
 	MeshMerge.merge(self)
 
 func hold(seconds: float) -> bool:
-	if loot == "" or searched:
+	if loot == "" or searched or _refused:
 		return false
 	if not _rummage_played:
 		_rummage_played = true
-		Sfx.play_at("rummage", global_position + Vector3.UP * 0.6, -4.0)
+		# 뒤지다 말고 손을 떼면 소리도 끊는다. 예전엔 소리가 끝까지 남아서, E를 톡톡 끊어 누르거나
+		# 시선이 잠깐 벗어났다 돌아오면 뒤지는 소리가 여러 겹으로 겹쳐 들렸다 (12/2 플테)
+		Sfx.stop(_rummage)
+		_rummage = Sfx.play_at("rummage", global_position + Vector3.UP * 0.6, -4.0)
 	if seconds < search_seconds:
 		return false
 	var p = get_tree().get_first_node_in_group("player")
@@ -32,6 +37,7 @@ func hold(seconds: float) -> bool:
 			GameState.say("케미라이트가 있다. 하지만 이미 %d개, 더는 못 든다. 던져서 쓰고 다시 오자." % p.max_chemlights)
 		else:
 			GameState.say("붕대가 있다. 하지만 이미 %d개, 더는 못 든다. 여기 두고 간다." % p.max_bandages)
+		_refused = true
 		return true
 	searched = true
 	match loot:
@@ -47,7 +53,7 @@ func hold(seconds: float) -> bool:
 			GameState.say("케미라이트 두 개.")
 		"bandage":
 			p.bandages += 1
-			Sfx.play("rummage", -8.0)
+			Sfx.play("thud", -14.0)   # (뒤지는 소리를 한 번 더 내면 앞의 것과 겹친다)
 			GameState.say("붕대 한 롤. (C를 길게 눌러 감기)")
 		_:
 			GameState.say("아무것도 없다.")
@@ -55,6 +61,10 @@ func hold(seconds: float) -> bool:
 
 func release(_seconds: float) -> void:
 	_rummage_played = false
+	_refused = false
+	if not searched:
+		Sfx.stop(_rummage)   # 다 뒤지기 전에 손을 뗐다
+	_rummage = null
 
 func get_hint() -> String:
 	if loot == "" or searched:

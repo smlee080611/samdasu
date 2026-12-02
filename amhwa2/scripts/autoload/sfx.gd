@@ -11,7 +11,8 @@ func _ready() -> void:
 		streams[n] = load("res://sounds/%s.wav" % n)
 
 ## 3D 위치에서 나는 소리 (멀수록 작고, 좌우로 들림)
-func play_at(sound: String, pos: Vector3, volume_db := 0.0, pitch_jitter := 0.08) -> void:
+## 소리를 내는 노드를 돌려준다: 길게 누르다 손을 떼면 끊어야 하는 소리(뒤지기, 붕대 감기)는 받아 뒀다가 Sfx.stop()으로 끈다
+func play_at(sound: String, pos: Vector3, volume_db := 0.0, pitch_jitter := 0.08) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
 	p.stream = streams[sound]
 	p.volume_db = volume_db
@@ -22,9 +23,10 @@ func play_at(sound: String, pos: Vector3, volume_db := 0.0, pitch_jitter := 0.08
 	p.global_position = pos
 	p.finished.connect(p.queue_free)
 	p.play()
+	return p
 
 ## 내 몸에서 나는 소리 (위치 없음)
-func play(sound: String, volume_db := 0.0, pitch_jitter := 0.08) -> void:
+func play(sound: String, volume_db := 0.0, pitch_jitter := 0.08) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.stream = streams[sound]
 	p.volume_db = volume_db
@@ -32,3 +34,9 @@ func play(sound: String, volume_db := 0.0, pitch_jitter := 0.08) -> void:
 	add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+	return p
+
+## 아직 나고 있는 소리를 끈다 (이미 끝나 사라진 소리여도 괜찮다)
+func stop(p: Node) -> void:
+	if p != null and is_instance_valid(p) and not p.is_queued_for_deletion():
+		p.queue_free()

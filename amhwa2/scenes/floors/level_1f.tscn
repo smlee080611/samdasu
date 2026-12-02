@@ -395,13 +395,13 @@ script = ExtResource("tutorial")
 statue = NodePath("../People/보호자_안금례")
 
 [node name="StairsW" parent="." instance=ExtResource("stairs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 6.25)
 side = "W"
 to_floor = 2
 arrive_tile = Vector2i(2, 4)
 
 [node name="StairsE" parent="." instance=ExtResource("stairs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, 6.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72, 0, 6.25)
 side = "E"
 to_floor = 2
 arrive_tile = Vector2i(36, 4)
@@ -984,6 +984,9 @@ transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 42, 0.0, 7.0)
 
 [node name="nav_block_5" parent="Props" instance=ExtResource("p_nav_block")]
 transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 43, 0.0, 7)
+
+[node name="nav_block_barricade" parent="Props" instance=ExtResource("p_nav_block")]
+transform = Transform3D(1.0, 0, 0.0, 0, 1, 0, -0.0, 0, 1.0, 41, 0.0, 7)
 
 [node name="bench_1" parent="Props" instance=ExtResource("p_bench")]
 transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 34.27, 0.0, 7.0)

@@ -1,6 +1,6 @@
 extends Node
 ## 스크린샷: godot --path . -- shot <파일명> <x> <y> <각도> [pitch] [freeze]
-## 추가 옵션(어디든): power (그 층에 불), crank (발전기 돌리는 중, 돕는 사람 3명이 크랭크 앞에 섬), ending (발전기 엔딩 기사), dawnend (해돋이 엔딩 기사, 교대 2번), injury=30 stamina=40 bandages=2 (스태미나 막대), floor=2 (그 층에서 찍기), lamps (그 층 수술등을 모두 켜기), dawn=0.9 (밤이 그만큼 지난 하늘·시계), battery=15, rescued=3, stiff=70 (굳음 고정), note (첫 쪽지 열기), intro (시작 연출 찍기), grab (붙잡힘), tip=2 (튜토리얼 그 단계의 안내, 0부터)
+## 추가 옵션(어디든): power (그 층에 불), crank (발전기 돌리는 중, 돕는 사람 3명이 크랭크 앞에 섬), ending (발전기 엔딩 기사), dawnend (해돋이 엔딩 기사, 교대 2번), injury=30 stamina=40 bandages=2 (스태미나 막대), floor=2 (그 층에서 찍기), lamps (그 층 수술등을 모두 켜기), dawn=0.9 (밤이 그만큼 지난 하늘·시계), battery=15, rescued=3, stiff=70 (굳음 고정), note (첫 쪽지 열기), intro (시작 연출 찍기), grab (붙잡힘), tip=2 (튜토리얼 그 단계의 안내, 0부터), settings (설정 창), bright=1.4 (화면 밝기)
 
 func _ready() -> void:
 	_run.call_deferred()
@@ -67,6 +67,12 @@ func _run() -> void:
 	if "opencurtains" in args:
 		for c in get_tree().get_nodes_in_group("level")[0].get_node("Curtains").get_children():
 			c.hold(10.0)
+	for a in args:
+		if a.begins_with("bright="):   # 설정 창의 화면 밝기 미리 보기
+			GameState.brightness = float(a.substr(7))
+			GameState.apply_settings()
+	if "settings" in args:
+		get_tree().get_first_node_in_group("hud").settings.open()
 	if "manylights" in args:   # 빛이 많을 때 케미라이트가 묻히는지 확인: 랜턴 2개를 뒤쪽에 놓고 케미라이트 4개를 앞으로
 		player.lanterns_held = 2
 		player.rotation.y += PI
