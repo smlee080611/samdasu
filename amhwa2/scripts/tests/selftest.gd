@@ -1069,6 +1069,13 @@ func _playtest_fixes2(level: Level, player) -> void:
 		prop.release(0.1)
 		await _wait(3)
 		_check("rummage sound stops on release", playing and not is_instance_valid(snd) and not prop.searched, "")
+		# 소리가 이미 끝나 지워진 뒤에 손을 떼도 멈추지 않는다 (12/9: Sfx.stop의 타입 오류)
+		prop.hold(0.1)
+		var snd2: Node = prop._rummage
+		snd2.free()
+		prop.release(0.1)
+		Sfx.stop(snd2)
+		_check("release after the sound already ended", not prop.searched, "")
 	# 설정 창: 열면 게임이 멈추고, 값이 바로 적용되고, 닫으면 풀린다
 	var keep := [GameState.volume, GameState.mouse_mult, GameState.brightness]
 	hud.settings.open()

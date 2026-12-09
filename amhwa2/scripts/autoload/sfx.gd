@@ -37,6 +37,8 @@ func play(sound: String, volume_db := 0.0, pitch_jitter := 0.08) -> AudioStreamP
 	return p
 
 ## 아직 나고 있는 소리를 끈다 (이미 끝나 사라진 소리여도 괜찮다)
-func stop(p: Node) -> void:
+## 인자에 타입(Node)을 붙이면 안 된다: 소리가 끝나 지워진 노드를 넘기면 함수에 들어가기도 전에
+## "previously freed" 타입 오류로 멈춘다 (12/9 플테: 뒤지다 손을 뗄 때 에러). 타입 없이 받고 안에서 확인한다
+func stop(p) -> void:
 	if p != null and is_instance_valid(p) and not p.is_queued_for_deletion():
 		p.queue_free()
